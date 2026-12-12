@@ -4,7 +4,25 @@ from helpers import shoe, stand
 from py21.game import Game
 from py21.player import Player
 
-from blackjack.table import RULES, Table, TablePlayer, hi_lo_true_count
+from blackjack.shoe import Shoe
+from blackjack.table import RULES, Table, TablePlayer, hi_lo_true_count, hi_lo_value
+
+
+def test_hi_lo_values():
+    cards = shoe("2 6 7 9 10 J Q K A", size=9)
+    assert [hi_lo_value(card) for card in cards] == [1, 1, 0, 0, -1, -1, -1, -1, -1]
+
+
+def test_a_full_deck_counts_to_zero():
+    deck = Shoe(1)
+    assert sum(hi_lo_value(card) for card in deck.deck + deck.on_table) == 0
+
+
+def test_unmodified_py21_does_not_count_aces():
+    """Documents the py21 bug that Table corrects."""
+    game = Game([Player(10_000)])
+    game._count(shoe("A", size=1)[0])
+    assert game.count == 0
 
 
 @pytest.mark.parametrize(

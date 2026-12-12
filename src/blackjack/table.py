@@ -9,6 +9,8 @@ from math import floor
 from py21.game import Game
 from py21.player import Player
 
+from blackjack.shoe import Shoe
+
 RULES = {
     "soft_stand": True,            # dealer stands on soft 17
     "blackjack_payout": 1.5,       # a natural pays 3:2
@@ -41,6 +43,13 @@ def hand_result(hand, dealer):
     return "push"
 
 
+def hi_lo_value(card):
+    """Hi-Lo value of a card: 2-6 is +1, 7-9 is 0, tens and aces are -1."""
+    if card.value <= 6:
+        return 1
+    return 0 if card.value <= 9 else -1
+
+
 def hi_lo_true_count(running_count, cards_left):
     """Running count per deck left, rounded down.
 
@@ -67,19 +76,31 @@ class Table(Game):
     def __init__(self, players, num_decks, seed=None):
         if not all(isinstance(player, TablePlayer) for player in players):
             raise TypeError("every player must be a TablePlayer")
-        super().__init__(players, rules={**RULES, "num_decks": num_decks}, seed=seed)
+        super().__init__(players, rules={**RULES, "num_decks": num_decks})
+        self.deck = Shoe(num_decks, seed=seed, on_refill=self._recount)
+        self._face_up = []  # cards visible on the table this round
 
     def play_round(self):
         """Save the count for betting, then let py21 deal and play the round."""
+        self.deck.start_round()
+        self._face_up = []
         before_deal = hi_lo_true_count(self.count, len(self.deck))
         for player in self.player_list:
             player.true_count_before_deal = before_deal
         return super().play_round()
 
     def _count(self, card):
-        """Count a visible card and refresh the count used for playing."""
-        super()._count(card)
+        """Count a card that was just turned face up (replaces the py21 method).
+
+        py21 leaves aces out of the count and fails when the shoe is empty.
+        """
+        self._face_up.append(card)
+        self.count += hi_lo_value(card)
         self.true_count = hi_lo_true_count(self.count, len(self.deck))
+
+    def _recount(self):
+        """After a refill, only the face-up cards are known to be gone."""
+        self.count = sum(hi_lo_value(card) for card in self._face_up)
 
     def _play_hand(self, hand, *args):
         """Play one hand, treating ace + ten after a split as an ordinary 21.
