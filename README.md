@@ -25,10 +25,14 @@ Dealer stands on soft 17, blackjack pays 3:2, double on any two cards, double af
 
 Metrics: expected value per 100 hands (95% CI), win/push/loss rate, and $10,000 bankroll sessions (P(profit), P(ruin)).
 
+## Simulator
+
+The simulator builds on [py21](https://github.com/andersonfrailey/blackjack) by Anderson Frailey (BSD-3). `src/blackjack/table.py` sets the house rules and corrects two settlement errors found while validating it; `tests/test_settlement.py` reproduces both.
+
 ## Repository layout
 
 ```
-src/blackjack/   engine, agents, betting rules
+src/blackjack/   table (on top of py21), agents, betting rules
 experiments/     scripts and configs that produce results
 results/         summary CSVs (raw output is gitignored)
 figures/         plots used in the paper
