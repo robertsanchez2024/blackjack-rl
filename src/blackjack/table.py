@@ -98,7 +98,14 @@ class Table(Game):
             player.table = self
 
     def play_round(self):
-        """Save what bettors may know, then let py21 deal and play the round."""
+        """Save what bettors may know, then let py21 deal and play the round.
+
+        `player.history` holds only the latest round. py21 keeps every hand,
+        which would fill the memory over millions of rounds.
+        """
+        self.hit_results.clear()
+        for player in self.player_list:
+            player.history.clear()
         self.deck.start_round()
         self._face_up = []
         self.decks_left_before_deal = self.deck.decks_left

@@ -86,3 +86,11 @@ def test_unmodified_py21_skips_the_dealer_after_split_ace_ten():
         return "SPLIT" if not hand.from_split else "STAND"
 
     assert play("A 5 A 10 K K 6", split_once, engine="py21") == [2 * BET]
+
+
+def test_history_holds_only_the_latest_round():
+    player = TablePlayer(10_000, strategy_func=stand)
+    table = Table([player], num_decks=6)
+    table.play_round()
+    table.play_round()
+    assert [hand["round_id"] for hand in player.history] == [2]
