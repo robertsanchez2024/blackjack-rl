@@ -1,9 +1,9 @@
-"""Tests for running out of cards in the middle of a round."""
+"""Tests for running out of cards mid-round, and for the infinite deck."""
 from collections import Counter
 
 from helpers import shoe, stand
 
-from blackjack.shoe import Shoe
+from blackjack.shoe import InfiniteShoe, Shoe
 from blackjack.table import Table, TablePlayer
 
 
@@ -70,3 +70,32 @@ def test_refills_do_not_change_later_shoes():
     used.create_deck()
     untouched.create_deck()
     assert [c.value for c in used.deck] == [c.value for c in untouched.deck]
+
+
+def test_infinite_deck_deals_normal_odds():
+    deck = InfiniteShoe(seed=1)
+    dealt = values(deck.deal() for _ in range(130_000))
+    assert abs(dealt[10] - 40_000) < 1_000  # 4 ranks out of 13
+    for value in (2, 3, 4, 5, 6, 7, 8, 9, 11):
+        assert abs(dealt[value] - 10_000) < 500
+
+
+def test_infinite_deck_true_count_is_always_zero():
+    counts = []
+
+    def bet(min_bet, true_count, **_):
+        counts.append(true_count)
+        return min_bet
+
+    def play(hand, true_count, **_):
+        counts.append(true_count)
+        return "HIT" if hand.total < 17 else "STAND"
+
+    table = Table(
+        [TablePlayer(10**9, strategy_func=play, wager_func=bet) for _ in range(7)],
+        num_decks=0,
+        seed=1,
+    )
+    for _ in range(500):
+        table.play_round()
+    assert set(counts) == {0}

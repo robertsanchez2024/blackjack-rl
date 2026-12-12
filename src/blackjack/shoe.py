@@ -1,6 +1,8 @@
-"""A shoe that can keep dealing when it runs out in the middle of a round."""
+"""The two sources of cards: a real shoe, and an infinite deck."""
 import random
+from math import floor, inf
 
+from py21.card import Card
 from py21.deck import Deck
 
 
@@ -19,6 +21,11 @@ class Shoe(Deck):
         self._refill_random = random.Random(self.random.random())
         self._on_refill = on_refill
         super().__init__(decks)
+
+    @property
+    def decks_left(self):
+        """Decks still in the shoe to the nearest half, as a person would guess."""
+        return max(0.5, floor(len(self.deck) / 26 + 0.5) / 2)
 
     def create_deck(self):
         """Start a full, freshly shuffled shoe."""
@@ -54,3 +61,24 @@ class Shoe(Deck):
         self.refilled = True
         if self._on_refill:
             self._on_refill()
+
+
+class InfiniteShoe:
+    """Every card is drawn with the same odds, whatever was dealt before."""
+
+    decks_left = inf
+    hands_played = 0  # py21 updates this every round
+
+    def __init__(self, seed=None):
+        self.random = random.Random(seed)
+        # One card of each rank is enough, because suits do not matter.
+        self._cards = [Card(rank, "S") for rank in sorted(Card.RANKS)]
+
+    def start_round(self):
+        pass
+
+    def deal(self):
+        return self.random.choice(self._cards)
+
+    def check_status(self, shuffle_freq):
+        return False  # never needs a reshuffle

@@ -9,7 +9,7 @@ from math import floor
 from py21.game import Game
 from py21.player import Player
 
-from blackjack.shoe import Shoe
+from blackjack.shoe import InfiniteShoe, Shoe
 
 RULES = {
     "soft_stand": True,            # dealer stands on soft 17
@@ -50,43 +50,61 @@ def hi_lo_value(card):
     return 0 if card.value <= 9 else -1
 
 
-def hi_lo_true_count(running_count, cards_left):
+def hi_lo_true_count(running_count, decks_left):
     """Running count per deck left, rounded down.
 
-    Decks left are estimated to the nearest half deck, as a person would.
+    With an infinite deck this is always 0: seen cards reveal nothing.
     """
-    decks_left = max(0.5, floor(cards_left / 26 + 0.5) / 2)
     return floor(running_count / decks_left)
 
 
 class TablePlayer(Player):
-    """A py21 player who bets using only the count from before the deal."""
+    """A py21 player who is told only what a real player would know.
 
-    true_count_before_deal = 0  # set by Table at the start of every round
+    Bets see the count and decks left from before the deal. Playing decisions
+    see the current ones.
+    """
+
+    table = None  # set by Table
 
     def wager(self, min_bet, max_bet, split_wager=None, **kwargs):
         # py21 passes a count that already includes cards from the new round.
-        kwargs["true_count"] = self.true_count_before_deal
+        kwargs["true_count"] = self.table.true_count_before_deal
+        kwargs["decks_left"] = self.table.decks_left_before_deal
         return super().wager(min_bet, max_bet, split_wager, **kwargs)
+
+    def action(self, hand, dealer_up, game_params, **kwargs):
+        kwargs["decks_left"] = self.table.deck.decks_left
+        return super().action(hand, dealer_up, game_params, **kwargs)
 
 
 class Table(Game):
-    """A py21 game with this project's rules, settlement and true count."""
+    """A py21 game with this project's rules, settlement and count.
+
+    `num_decks=0` means an infinite deck.
+    """
 
     def __init__(self, players, num_decks, seed=None):
         if not all(isinstance(player, TablePlayer) for player in players):
             raise TypeError("every player must be a TablePlayer")
-        super().__init__(players, rules={**RULES, "num_decks": num_decks})
-        self.deck = Shoe(num_decks, seed=seed, on_refill=self._recount)
+        # py21 needs at least one deck here, but its own deck is replaced below.
+        super().__init__(players, rules={**RULES, "num_decks": max(1, num_decks)})
+        if num_decks == 0:
+            self.deck = InfiniteShoe(seed=seed)
+        else:
+            self.deck = Shoe(num_decks, seed=seed, on_refill=self._recount)
         self._face_up = []  # cards visible on the table this round
+        for player in players:
+            player.table = self
 
     def play_round(self):
-        """Save the count for betting, then let py21 deal and play the round."""
+        """Save what bettors may know, then let py21 deal and play the round."""
         self.deck.start_round()
         self._face_up = []
-        before_deal = hi_lo_true_count(self.count, len(self.deck))
-        for player in self.player_list:
-            player.true_count_before_deal = before_deal
+        self.decks_left_before_deal = self.deck.decks_left
+        self.true_count_before_deal = hi_lo_true_count(
+            self.count, self.decks_left_before_deal
+        )
         return super().play_round()
 
     def _count(self, card):
@@ -96,7 +114,7 @@ class Table(Game):
         """
         self._face_up.append(card)
         self.count += hi_lo_value(card)
-        self.true_count = hi_lo_true_count(self.count, len(self.deck))
+        self.true_count = hi_lo_true_count(self.count, self.deck.decks_left)
 
     def _recount(self):
         """After a refill, only the face-up cards are known to be gone."""

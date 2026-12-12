@@ -6,6 +6,7 @@ player, dealer hole card, then any drawn cards.
 import pytest
 from helpers import shoe, stand
 from py21.game import Game
+from py21.player import Player
 
 from blackjack.table import RULES, Table, TablePlayer
 
@@ -14,7 +15,8 @@ BET = 25
 
 def play(cards, *strategies, engine="ours"):
     """Play one round from a stacked shoe; return each player's profit."""
-    players = [TablePlayer(10_000, strategy_func=s) for s in strategies]
+    player_class = TablePlayer if engine == "ours" else Player
+    players = [player_class(10_000, strategy_func=s) for s in strategies]
     if engine == "ours":
         table = Table(players, num_decks=6)
     else:

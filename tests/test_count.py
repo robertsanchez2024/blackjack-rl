@@ -1,4 +1,6 @@
 """Tests for the true count and for what a player knows when betting."""
+from math import inf
+
 import pytest
 from helpers import shoe, stand
 from py21.game import Game
@@ -26,18 +28,26 @@ def test_unmodified_py21_does_not_count_aces():
 
 
 @pytest.mark.parametrize(
-    "running_count, cards_left, expected",
+    "running_count, decks_left, expected",
     [
-        (9, 5 * 52, 1),    # 9 / 5 = 1.8, rounded down
-        (-3, 6 * 52, -1),  # -0.5 rounds down to -1, not up to 0
-        (6, 160, 2),       # 160 cards is about 3 decks
-        (9, 240, 2),       # 240 cards is about 4.5 decks
-        (2, 5, 4),         # never less than half a deck
-        (0, 0, 0),
+        (9, 5, 1),     # 1.8 rounds down to 1
+        (9, 4.5, 2),
+        (-3, 6, -1),   # -0.5 rounds down to -1, not up to 0
+        (50, inf, 0),  # infinite deck
+        (-50, inf, 0),
     ],
 )
-def test_true_count(running_count, cards_left, expected):
-    assert hi_lo_true_count(running_count, cards_left) == expected
+def test_true_count(running_count, decks_left, expected):
+    assert hi_lo_true_count(running_count, decks_left) == expected
+
+
+@pytest.mark.parametrize(
+    "cards_left, expected", [(312, 6), (240, 4.5), (160, 3), (5, 0.5), (0, 0.5)]
+)
+def test_decks_left_is_to_the_nearest_half(cards_left, expected):
+    deck = Shoe(6)
+    deck.deck = shoe("", size=cards_left)
+    assert deck.decks_left == expected
 
 
 def recording_player(player_class, seen):
@@ -85,3 +95,20 @@ def test_next_bet_uses_every_card_from_the_last_round():
 def test_table_rejects_players_who_could_see_new_cards():
     with pytest.raises(TypeError):
         Table([Player(10_000)], num_decks=6)
+
+
+def test_players_are_told_the_decks_left():
+    told = []
+
+    def bet(min_bet, decks_left, **_):
+        told.append(("bet", decks_left))
+        return min_bet
+
+    def play(decks_left, **_):
+        told.append(("play", decks_left))
+        return "STAND"
+
+    table = Table([TablePlayer(10_000, strategy_func=play, wager_func=bet)], num_decks=1)
+    table.deck.deck = shoe("10 10 10 10", size=40)
+    table.play_round()
+    assert told == [("bet", 1.0), ("play", 0.5)]  # 40 cards, then 36
