@@ -27,7 +27,7 @@ Metrics: expected value per 100 hands (95% CI), win/push/loss rate, and $10,000 
 
 ## Simulator
 
-The simulator builds on [py21](https://github.com/andersonfrailey/blackjack) by Anderson Frailey (BSD-3). `src/blackjack/table.py` sets the house rules and corrects two settlement errors found while validating it; `tests/test_settlement.py` reproduces both.
+The simulator builds on [py21](https://github.com/andersonfrailey/blackjack) by Anderson Frailey (BSD-3). `src/blackjack/table.py` sets the house rules and corrects three problems found while validating it: two settlement errors (`tests/test_settlement.py`) and a true count that let bets depend on cards from the new round (`tests/test_count.py`). The tests reproduce each one in unmodified py21.
 
 ## Repository layout
 

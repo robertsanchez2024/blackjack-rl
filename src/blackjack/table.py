@@ -4,7 +4,10 @@ Built on top of py21 (https://github.com/andersonfrailey/blackjack, BSD-3).
 py21 deals the cards and plays the hands; this module sets the house rules and
 corrects the places where py21 does not follow them.
 """
+from math import floor
+
 from py21.game import Game
+from py21.player import Player
 
 RULES = {
     "soft_stand": True,            # dealer stands on soft 17
@@ -38,11 +41,45 @@ def hand_result(hand, dealer):
     return "push"
 
 
+def hi_lo_true_count(running_count, cards_left):
+    """Running count per deck left, rounded down.
+
+    Decks left are estimated to the nearest half deck, as a person would.
+    """
+    decks_left = max(0.5, floor(cards_left / 26 + 0.5) / 2)
+    return floor(running_count / decks_left)
+
+
+class TablePlayer(Player):
+    """A py21 player who bets using only the count from before the deal."""
+
+    true_count_before_deal = 0  # set by Table at the start of every round
+
+    def wager(self, min_bet, max_bet, split_wager=None, **kwargs):
+        # py21 passes a count that already includes cards from the new round.
+        kwargs["true_count"] = self.true_count_before_deal
+        return super().wager(min_bet, max_bet, split_wager, **kwargs)
+
+
 class Table(Game):
-    """A py21 game with this project's rules and corrected settlement."""
+    """A py21 game with this project's rules, settlement and true count."""
 
     def __init__(self, players, num_decks, seed=None):
+        if not all(isinstance(player, TablePlayer) for player in players):
+            raise TypeError("every player must be a TablePlayer")
         super().__init__(players, rules={**RULES, "num_decks": num_decks}, seed=seed)
+
+    def play_round(self):
+        """Save the count for betting, then let py21 deal and play the round."""
+        before_deal = hi_lo_true_count(self.count, len(self.deck))
+        for player in self.player_list:
+            player.true_count_before_deal = before_deal
+        return super().play_round()
+
+    def _count(self, card):
+        """Count a visible card and refresh the count used for playing."""
+        super()._count(card)
+        self.true_count = hi_lo_true_count(self.count, len(self.deck))
 
     def _play_hand(self, hand, *args):
         """Play one hand, treating ace + ten after a split as an ordinary 21.

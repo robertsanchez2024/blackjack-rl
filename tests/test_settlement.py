@@ -4,30 +4,22 @@ Deal order: one card to each player, dealer up card, second card to each
 player, dealer hole card, then any drawn cards.
 """
 import pytest
-from py21.card import Card
+from helpers import shoe, stand
 from py21.game import Game
-from py21.player import Player
 
-from blackjack.table import RULES, Table
+from blackjack.table import RULES, Table, TablePlayer
 
-RANKS = {"J": 11, "Q": 12, "K": 13, "A": 14}
 BET = 25
-
-
-def stand(**_):
-    return "STAND"
 
 
 def play(cards, *strategies, engine="ours"):
     """Play one round from a stacked shoe; return each player's profit."""
-    players = [Player(10_000, strategy_func=s) for s in strategies]
+    players = [TablePlayer(10_000, strategy_func=s) for s in strategies]
     if engine == "ours":
         table = Table(players, num_decks=6)
     else:
         table = Game(players, rules={**RULES, "num_decks": 6})
-    ranks = [int(RANKS.get(c, c)) for c in cards.split()]
-    padding = [2] * 100  # undealt cards behind the stacked ones
-    table.deck.deck = [Card(rank, "S") for rank in ranks + padding]
+    table.deck.deck = shoe(cards)
     table.play_round()
     return [p.bankroll - 10_000 for p in players]
 
