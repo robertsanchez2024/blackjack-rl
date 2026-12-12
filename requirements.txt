@@ -1,3 +1,6 @@
+# Pinned to a commit: the PyPI release (also labelled 1.6.0) is older and does not import cleanly.
+py21 @ git+https://github.com/andersonfrailey/blackjack@925554650e097834e69a9ce3f3c05837ccaa32b2
+altair>=5  # needed by py21 but not declared in its package
 numpy>=1.26
 matplotlib>=3.8
 seaborn>=0.13

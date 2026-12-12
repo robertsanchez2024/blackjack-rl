@@ -25,10 +25,22 @@ Dealer stands on soft 17, blackjack pays 3:2, double on any two cards, double af
 
 Metrics: expected value per 100 hands (95% CI), win/push/loss rate, and $10,000 bankroll sessions (P(profit), P(ruin)).
 
+## Simulator
+
+The simulator builds on [py21](https://github.com/andersonfrailey/blackjack) by Anderson Frailey (BSD-3). `src/blackjack/table.py` sets the house rules, and that file and `src/blackjack/shoe.py` correct problems found while validating it:
+
+- A natural tied a dealer who drew to 21, instead of winning.
+- Ace + ten after a split was treated as a natural, so the dealer did not draw.
+- Bets were offered a true count that already included cards from the new round.
+- The Hi-Lo count ignored aces.
+- The game crashed when the shoe ran out mid-round. The discards are now shuffled and dealt.
+
+The tests check every fix; for the first four they also reproduce the problem in unmodified py21.
+
 ## Repository layout
 
 ```
-src/blackjack/   engine, agents, betting rules
+src/blackjack/   table (on top of py21), agents, betting rules
 experiments/     scripts and configs that produce results
 results/         summary CSVs (raw output is gitignored)
 figures/         plots used in the paper
