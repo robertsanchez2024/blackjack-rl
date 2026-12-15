@@ -141,7 +141,10 @@ class Table(Game):
         """Settle every finished hand (replaces the py21 method).
 
         py21 compares totals only, so a natural ties a dealer who draws to 21.
+        Afterwards `settled_hands` holds this round's hands, each with its
+        `profit` (py21 empties its own list when the round ends).
         """
+        self.settled_hands = list(self._completed_hands)
         for hand_id, hand in enumerate(self._completed_hands, start=1):
             hand_data = {
                 **hand.summary_data(),
@@ -160,3 +163,7 @@ class Table(Game):
                 split_bj_payout,
                 self.game_params.surrender_pct,
             )
+            # Keep the hand's own result (doubles and naturals included) for
+            # agents that learn from it.
+            settled = hand.player.history[-1]
+            hand.profit = settled["end_bankroll"] - settled["start_bankroll"]
