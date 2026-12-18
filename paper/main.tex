@@ -6,6 +6,9 @@
 \usepackage{booktabs}
 \usepackage[round]{natbib}
 \usepackage{hyperref}
+\usepackage{xcolor}
+% Temporary note to self. Remove every \revise before submitting.
+\newcommand{\revise}[1]{\noindent\textcolor{red}{\textbf{[REVISE: #1]}}\par}
 \graphicspath{{../figures/}}
 
 \title{Learning Blackjack Across Decks and Tables}
@@ -23,10 +26,205 @@
 \label{sec:intro}
 % 1--2 pages. Expand Writing 3: hidden information, why decks/players matter,
 % research question, contributions.
+\revise{Writing 3, Problem and Motivation, pasted verbatim. Expand to 1--2 pages, remove I/you, add the research question and the main findings.}
+
+A lot of the games we discussed in class, such as Go, chess, checkers, and
+Connect Four, are games where all the information needed to play is visible.
+Blackjack is not that simple. There are cards that are not visible, and if
+they were, you would know for sure when to hit. In addition, the dealer always
+plays last, which gives them the advantage.
+
+There is so much uncertainty, and it is an important game for casinos.
+Casinos invest in monitoring players to keep them from winning too often, so
+it seems like a game you really can make money at.
+
+Basic strategy acts like every hand comes from a fresh deck, but once the
+cards start coming out you actually know a good amount about what's left
+\citep{thorp1961}. So why also look at decks and players? With fewer decks,
+every card you see matters more, so keeping track should give you a better
+shot at winning. With more decks, I want to find the point where counting
+isn't that helpful anymore and it's more of a strategy thing. More players
+means more people pulling from the same pool of cards, so you see more of the
+shoe each round.
+
+I found a paper \citep{buramdoyal2023} that already looked at how deck size
+affects a learning agent, but I haven't seen anyone look at decks and players
+together. A blackjack table seats up to seven players, so I'll test
+everything from one player up to a full table with different deck counts.
+What I really want to know is how much the table setup changes the way the
+bot should play and bet, and how much money it ends up making or losing.
 
 \section{Background and Related Work}
 \label{sec:background}
 % 2--3 pages. Revised Writing 4.
+\revise{Writing 4 pasted verbatim. Remove I/you, fix Baldwin (his paper says about $-0.6\%$, the $-0.62\%$ is Thorp's report of it), apply Writing 4 feedback, trim the overview that repeats the Introduction.}
+
+\subsection{Introduction}
+
+For my project I am building agents that play blackjack using an existing
+blackjack simulator. I will compare four agents. A random agent is the
+baseline, a basic strategy agent plays from a lookup table, a card counting
+agent adds the Hi-Lo count, and a learning agent uses Monte Carlo control to
+figure out which moves work best. Each agent starts with \$10,000 and plays a
+few thousand hands so I can compare how much money each one makes or loses. I
+will also change the number of decks and the number of players at the table
+to see how that changes the results.
+
+Blackjack is interesting because of the hidden cards. Unlike chess or Go, you
+never see the full state of the game. Counting cards gives you an idea of what
+is left, but it never tells you everything. With one deck you learn a lot
+about the remaining cards quickly. As more decks are added, each card you see
+tells you less, which makes the problem harder and more interesting. The
+number of players matters too, because more people are pulling from the same
+cards and you see more of the shoe each round.
+
+The rest of this review is organized into five parts. It starts with how
+basic strategy was first worked out, then covers why card counting works and
+how the number of players changes things. It ends with learning agents that
+have been trained to play blackjack and the gaps my project will fill.
+
+\subsection{Solving the Game}
+
+Before 1961, most people believed casino games could not be beaten. Thorp
+built on earlier work \citep{baldwin1956} and redid their math on a computer
+\citep{thorp1961}. The most interesting finding was that with a full deck the
+house edge was only about 0.21\%, compared to the 0.62\% that Baldwin et al.\
+had found. This surprised me because I expected the house to have a much
+bigger advantage. Most of the house's edge comes from the player acting first,
+so if both the player and the dealer bust, the player still loses.
+
+The bigger insight was what happens when certain cards are gone. Thorp worked
+out the best way to play for different sets of remaining cards, so the cards
+that were already seen could be taken into account. When all of the fives are
+gone, the player has an edge of about 3.3\%, and when all of the fours are
+gone it is about 2.4\%. Low cards like these help the dealer, who has to keep
+hitting on totals from 12 to 16, so when they are missing the dealer busts
+more often. Thorp also pointed out that if the player bets more in these good
+spots, the advantage becomes ``overwhelming'' \citep{thorp1961}. This is where
+my basic strategy bot comes from, and it is the same idea my Hi-Lo bot uses,
+keeping track of the cards and betting more when the deck is good.
+
+\subsection{Card Counting and Deck Depletion}
+
+Before reading about this, I thought counting cards would mostly help by
+telling you when to hit. Thorp and Walden explain why counting works at all,
+and it is more about knowing when the deck is good \citep{thorp1973}. As cards
+come out of the deck, the spread of the player's edge grows. There are more
+really good spots and also more really bad ones. For a player who keeps track
+of what has been dealt, the average edge never goes down, and the good spots
+are where a counter bets big. Their example is a bet that the next card is
+red. With a full pack it is a 50/50 bet, but once some cards are gone the rest
+of the pack can lean red or lean black, and a player who has been tracking
+knows which way.
+
+This does not work for every game. They found no useful edge from counting in
+baccarat or Trente-et-Quarante, because the spread never gets big enough.
+Blackjack's spread is big enough, and that is what makes it special. The same
+idea shows up in everyday games. In Uno you can see the cards that have been
+played, so you have a decent idea of which colors other players are missing.
+
+In practice most counters use the Hi-Lo system. Buramdoyal and Gebbie's
+hand-coded Hi-Lo counter beat the house at every deck size they tested, from 1
+to 8 \citep{buramdoyal2023}. The big takeaway for my project is that fewer
+decks should mean better odds for a counter, since each card tells you more. I
+will test a range of deck sizes, including an infinite deck where counting
+should not help at all, to see how much the odds change.
+
+\subsection{Multiple Players at the Table}
+
+The question I wanted to answer here was whether having more players changes
+the game. Even Thorp noticed that players matter. His example of all the fives
+being gone only comes up in 3.5\% to 10\% of deals, depending on the number of
+players \citep{thorp1961}.
+
+A big point that I had forgotten about is that you place your bet before the
+cards even come out. Mu\~noz-Garc\'{\i}a and P\'erez-Marco show why this
+matters \citep{munoz2000}. After the bet, the only ways to put more money down
+are doubling, splitting, or insurance. Every card the other players take
+between your bet and your play can move the count. A player at third base sees
+more cards before acting, so they play slightly better, but their bankroll
+swings more. Compared with playing alone against the dealer, the true count
+varies 100\% more for first base at a full table and 121\% more for third
+base. Bad players make this worse. Players who do not know basic strategy or
+just like to keep hitting take extra cards, which can make third base about
+25\% more variable than first base.
+
+Buramdoyal and Gebbie found that winnings dropped for everyone as more players
+were added to the table \citep{buramdoyal2023}. However, they only tested this
+for their hand-coded counter against random players. In more recent work,
+Alasti et al.\ seat two learning agents at the table, but they never change
+that number \citep{alasti2025}. From my research, nobody has changed the
+number of players for a learning agent, and that is a gap my project can test.
+Another idea for future work would be players coming and going during a shoe,
+since in a real casino people leave when they get frustrated or join in the
+middle.
+
+\subsection{Learning Agents for Blackjack}
+
+First, there's Kendall and Smith, who evolved blackjack players instead of
+training them \citep{kendall2003}. Each player had three small neural
+networks, one for splitting, one for doubling down, and one for hitting or
+standing. After every generation they kept the best players and mutated them
+to make the next one. Their best players beat an average casino player, but
+they were still about 5\% behind basic strategy, so they played worse than
+someone just following the chart. Where they struggled the most was on totals
+from 12 to 17, which is the same spot real players struggle with. One face
+card can bust you, but standing often loses to the dealer, so the right and
+wrong moves are really close. To give them their flowers, they did point out
+card counting and betting strategy as future work, and that is the direction
+I want to take my project.
+
+Next would be Sutton and Barto, who use blackjack to teach Monte Carlo methods
+\citep{sutton2018}. Their agent sees its own total, the dealer's face-up card,
+and whether it has a usable ace. They use an infinite deck, so counting cards
+is impossible on purpose. That makes sense for teaching, but it leaves out the
+part of blackjack my project is about. Even so, their agent learned a strategy
+that is almost exactly Thorp's basic strategy. This is the same method my
+learning agent will use, except mine plays with a real shoe and can see the
+count.
+
+For more recent work, Srinivasaiah et al.\ compared Monte Carlo methods with
+Q-learning, dynamic programming, and temporal difference learning
+\citep{srinivasaiah2024}. Their agent beat a random player and got close to
+basic strategy, but it could only hit or stick, it bet flat, and it never saw
+the count. Their own conclusion even says a richer state combined with
+dynamic betting might beat basic strategy, which is pretty much what I am
+trying to do. Buramdoyal and Gebbie's Q-learner won about 41\% to 42\% of
+hands from 4 to 8 decks and matched basic strategy about 65\% of the time.
+Their setup tracked the deck with a counting system, but the agent picked its
+moves from only its hand total and the dealer's card, and it always played
+alone \citep{buramdoyal2023}. Past 8 decks, their Hi-Lo version also fell
+behind the other counting systems. The newest paper I found was by Alasti et
+al., who used an LLM to teach the agent one action at a time
+\citep{alasti2025}. On 8 decks this raised the win rate from about 44\% to
+47\% and made training 74\% faster. Their agent does see the true count, but
+it bets flat and always plays with the same two agents at the table.
+
+What I have been able to gather is that most of these agents never see the
+count, and the one that does never uses it to decide how much to bet. My agent
+will see the count and decks remaining, use two betting strategies, and be
+tested with different numbers of players.
+
+\subsection{Summary and Gap}
+
+From the research, the math says card counting works \citep{thorp1973}, a
+hand-coded counter can beat the house \citep{buramdoyal2023}, and learning
+agents can learn basic strategy on their own \citep{sutton2018,alasti2025}.
+Basic strategy makes a strong baseline, and the question I want to answer is
+whether a learning agent can do better once it has more information. I found
+three gaps. Nobody has changed the number of players for a learning agent, the
+only learning agent that sees the count still bets flat, and almost every
+paper measures win percentage instead of money. That last one matters to me
+because Thorp showed that betting more in the good spots is what makes the
+advantage ``overwhelming'' \citep{thorp1961}, and Alasti et al.\ say their
+work does not study bankroll growth yet. My project is set up to cover all
+three. My learning agent sees the count and decks remaining, uses two betting
+strategies, and plays at tables with different numbers of players. I will
+track each agent's \$10,000 bankroll as the main result and still report win
+percentage so I can compare with earlier work. At the end of the day, this
+comes down to a simple question. If you walk into a casino with \$10,000, how
+likely are you to walk out with more, and is a small edge enough to beat the
+house?
 
 \section{Problem Statement}
 \label{sec:problem}
@@ -79,6 +277,186 @@ through card counting, a betting system, or a strategy learned from playing.
 \label{sec:methods}
 % 1--2 pages. Simulator, agents (random, basic, Hi-Lo, MC control),
 % state representation and Q-table size, betting rules.
+
+\subsection{Simulator}
+\label{sec:simulator}
+
+The main reason py21 \citep{py21} was chosen is that most of the source
+code was already made, and this project builds on top of
+it.\footnote{All code for this project is available at
+\url{https://github.com/robertsanchez2024/blackjack-rl}.} The
+simulator did not need to be built from scratch.
+
+There were also fixes made to py21 so experiments could be run on its engine,
+like a natural blackjack against a dealer 21 made from three or more cards,
+which py21 scored as a tie instead of a win for the natural. Another tweak was
+that py21 counted an ace plus a ten after a split as a blackjack. In casinos it
+counts as an ordinary 21, so this small tweak makes the game match what is
+seen in casinos.
+
+py21 also had bugs, like the game crashing whenever the shoe ran out in the
+middle of a round, which stopped some of the experiments. To combat this,
+whenever the shoe runs out during a round, the cards from the discard pile are
+reshuffled into it so the round can finish. This ended the constant crashing
+during the experiments. The normal reshuffle, once 25\% of the shoe is left,
+stays the same. Also, py21 left aces out of the Hi-Lo count. Aces were made a
+$-1$, because the count would have been wrong without them. It would not be
+able to gauge what is a good bet or a bad bet, and that would have influenced
+the results.
+
+Another issue with the count that had to be taken into account was that, when
+placing a bet, the agent was able to see cards from the round it was betting
+on. It based its bet on a count that already included those cards. That led
+to an unfair advantage and unrealistic odds, so bets now use the count from
+before the deal, and only face-up cards are counted. This is the difference
+between a fully observable state, where everything around the agent can be
+seen, and a partially observable state, where there is some fog to get
+through. Before the fix, the agent had no fog. Real players of blackjack have
+this fog in front of them, and that is the issue the count of face-up cards
+addresses.
+
+The same shoe seed is also used for every agent, because this removes another
+variable. Whenever the agents were playing, they would get the same cards in
+the same order. The only difference was the type of agent and the way it was
+thinking, not luck.
+
+The infinite deck that was added helped because counting cannot help there,
+and Hi-Lo drops to $-0.44\%$, so counting matters.
+
+Before trusting any result, it was necessary to know how accurately the
+blackjack was being paid and played, so the simulator was checked against a
+known answer. A basic strategy agent bet the same amount every hand at 6 decks
+with this project's table rules, including that the dealer stands on a soft 17
+and blackjack pays 3:2. These are the exact rules entered into the Wizard of
+Odds house edge calculator \citep{shackleford_calc}, which shows that for
+every \$100 bet, a player would lose about 43 cents (a house edge of
+0.42622\%). The simulator's result was compared to this number. The simulator
+played 40 million rounds and measured how much was lost on average, and the
+result was 0.426\%. This is very close to the expected value. Because a
+simulation cannot be perfect, the result has a margin of error of
+$\pm 0.036\%$ at 95\% confidence, and the Wizard of Odds number falls inside
+that interval.
+
+The program also has 109 small automated checks, each checking that one rule
+or fix works. For example:
+\begin{itemize}
+  \item A natural beats a dealer 21 made from three or more cards.
+  \item An ace and a ten after a split pays even money.
+  \item An empty shoe refills instead of crashing, and aces are counted.
+\end{itemize}
+All of these tests pass.
+
+\subsection{Agents}
+\label{sec:agents}
+
+There are four agents. Each decides how to play, and they get four options:
+hit, stand, double, or split. To decide how much to bet, they are given the
+choice of a flat bet, Martingale, or the Hi-Lo spread, covered more in the
+betting part. In the experiments, the agent being tested sits in seat 1, and
+any other players at the table use basic strategy and bet flat.
+
+First is the random agent. This can be the problem gambler in a way. Every
+decision it makes is a random pick among the allowed moves, so it makes no use
+of what the dealer shows. The agent has no way of knowing if it is making a
+good or bad move. It is completely random. This is the floor for the
+experiments. It has no strategy at all, making moves at random, and it loses
+about 33\% of every dollar and goes broke in every session. The agent has a
+random generator, so no matter what is in its hand, its action is completely
+random. For example, if it already has 20, it may still hit.
+
+% Basic strategy, Hi-Lo and learner subsections: Robert revised a draft by
+% Claude. The AI disclosure must say so.
+\subsection{Basic Strategy Agent}
+\label{sec:basic}
+
+The basic strategy agent follows a fixed lookup table rather than tracking
+cards. It works much like the laminated strategy cards sold at casino gift
+shops that players bring to the table for reference. For every combination of
+a player hand and a dealer face-up card, the chart gives one best move.
+Because the agent never looks at the count, it plays every hand as if it came
+from a fresh shoe. The chart matches the simulated table rules, where the
+dealer stands on a soft 17, doubling is allowed after a split, and surrender
+is not offered. Since the chart built into py21 assumes a dealer who hits on a
+soft 17, three spots were adjusted to match this setup: a hard 11 against an
+ace becomes a hit instead of a double, a soft 19 against a 6 becomes a stand,
+and a soft 18 against a 2 becomes a stand. Without counting cards, this is the
+best a player can do, so the basic strategy agent serves as the baseline that
+every other agent is compared against. It is also the agent used for the house
+edge check in Section~\ref{sec:simulator}.
+
+\subsection{Hi-Lo Agent}
+\label{sec:hilo}
+
+The Hi-Lo agent keeps track of the cards that have already been dealt. Rather
+than memorizing every single card, it assigns each face-up card a simple point
+value: cards 2 through 6 count as $+1$, cards 7 through 9 count as $0$, and
+tens and aces count as $-1$. The idea is similar to keeping a rough mental
+tally during a casual card game with friends, where a player might not recall
+every card played so far, yet still has a solid sense of whether the remaining
+deck leans toward high cards or low cards. Adding these values since the last
+shuffle gives the running count. The agent then divides the running count by
+the number of decks left in the shoe and rounds down to get the true count.
+Remaining decks are estimated to the nearest half deck, matching how a human
+player has to eyeball how much of the shoe is left. A high true count means a
+larger share of tens and aces remains in the shoe, which favors the player,
+while a low true count means the opposite.
+
+For most hands, the Hi-Lo agent still follows basic strategy, deviating only
+in 17 spots where the count calls for a different play. These changes come from
+a well-known set of index plays called the Illustrious 18. Because the 18th
+play involves insurance and this table does not offer insurance, only the
+remaining 17 are used. For example, basic strategy calls for hitting a 16
+against a dealer 10, whereas the Hi-Lo agent stands once the true count is 0
+or higher, since a deck rich in high cards makes the next card more likely to
+bust the hand. In the opposite direction, basic strategy stands on a 12
+against a dealer 4, while the Hi-Lo agent hits once the true count drops to
+$-1$ or lower. On an infinite deck, tracking past cards gives no information
+about what comes next, so the agent falls back to plain basic strategy.
+Overall, this agent represents the classic human card counter and shows how
+much counting is actually worth across each table setup.
+
+\subsection{Monte Carlo Learner}
+\label{sec:learner}
+
+The learning agent starts with no prior knowledge of blackjack strategy. Much
+like a new player sitting down to pick up a game strictly through trial and
+error, with nobody offering rules of thumb ahead of time, the agent has to
+figure out which moves work best by playing hands and seeing how each one
+turns out. At every decision, it sees five pieces of information: its own hand
+total, the dealer's up card, whether it has a usable ace, the true count, and
+how much of the shoe is left. The true count is grouped into 7 buckets ranging
+from $-3$ or lower up to $+3$ or higher, and the remaining shoe is split into
+thirds. Combining these inputs creates 7{,}560 distinct situations, and in
+each one the agent can choose to hit, stand, or double. Splits still follow
+the basic strategy chart because pairs appear too rarely to learn reliably.
+
+The agent learns using Monte Carlo control, the same method Sutton and Barto
+use to teach reinforcement learning with blackjack \citep{sutton2018}. After
+each hand ends, every situation and move visited during that hand has its
+average return moved toward the outcome of that hand. Over millions of hands,
+the stronger moves rise to the top in each situation. To keep testing moves it
+does not normally pick, the agent explores by choosing a random move on the
+first decision of a hand. That exploration rate starts at 100\% and drops to
+5\% over the first 80\% of training, while all follow-up decisions in the same
+hand stick to the best move found so far. Limiting exploration to the first
+decision turned out to matter a great deal. When the agent initially explored
+on every decision, hitting looked much worse than it actually is, because
+random moves taken after a hit often ruined an otherwise good play, much like
+blaming a strong opening move in a game for a mistake made two turns later. On
+an infinite deck, exploring on every decision lost 3.1\% of every bet, whereas
+exploring only on the first decision brought that loss down to 0.65\%.
+
+Each of the 15 table setups receives its own learner, trained for 50 million
+hands. Once training finishes, the learned policy is frozen so the agent
+always plays its best move, falling back to basic strategy if it encounters a
+situation where a move was never tried. As a check on training, on the
+infinite deck the learned strategy matches the basic strategy chart in 98.3\%
+of situations, and the few disagreements occur on moves that are nearly tied.
+For comparison, the learner from Buramdoyal and Gebbie matched basic strategy
+about 65\% of the time \citep{buramdoyal2023}. This agent represents the AI
+side of the research question, testing whether a strategy learned only from
+playing while seeing the count can match or beat both the basic strategy chart
+and the human card counter.
 
 \section{Experimental Design}
 \label{sec:experiments}
