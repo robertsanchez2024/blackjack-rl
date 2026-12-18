@@ -30,7 +30,50 @@
 
 \section{Problem Statement}
 \label{sec:problem}
-% Table rules, what the agent observes, objective (EV and bankroll).
+
+\paragraph{The game.}
+The game is 3:2 blackjack. A player who gets blackjack is paid 1.5 times the
+bet plus the original bet back, and any other winning hand pays even money.
+The following rules are in place. The dealer stands on a soft 17. Doubling is
+allowed on the first two cards of a hand, including after splitting. After that
+it is not allowed. A player can split into at most four hands, and split
+aces get one card each. For this iteration there is no insurance or surrender,
+to keep the game somewhat simpler and avoid adding extra variables on top of
+the ones already being tested. Bets range from \$25 up to a
+cap of \$1{,}000. The shoe is the full container that holds all the
+cards. If six decks are being played, all six are in there and the cards are
+drawn from it. The shoe is reshuffled once a quarter is left.
+
+\paragraph{Table setups.}
+Tables differ only in the number of decks and the number of players. The decks used are 1, 2, 6, 8, or an infinite deck, where every card
+is equally likely. For players, there is the agent alone with the
+dealer, and then tables with 4 players in total and 7 players in total, for 15
+setups. The infinite deck is there because counting should not help at all,
+since every card is equally likely no matter what has already been seen.
+
+\paragraph{What a player can see.}
+Players know with certainty their own cards, the dealer's up card, and every card
+turned face up since the last shuffle. This is what makes card counting possible. What
+stays hidden is the dealer's face-down card and the order of the remaining
+cards. This gives the game an uncertain state instead of the all-seeing view of a
+game like chess, where every piece is on the board. That all-seeing view is
+called perfect information, so blackjack is a game of imperfect information.
+
+\paragraph{Measuring success.}
+Performance is judged with two measures. The first is the average money
+won or lost per dollar bet. The second is, starting from \$10{,}000 for up to
+5{,}000 rounds, how often an agent finishes ahead and how often it
+goes broke (below the \$25 minimum bet). The reason for using both is
+Martingale, a betting system where the player doubles the bet after every
+loss to try to make the money back. This keeps happening until a win makes
+back the money that was lost, plus a small profit equal to the starting bet.
+Martingale wins most of its betting streaks but still loses money on
+average, and the experiments check whether that shows up here too.
+
+\paragraph{Research question.}
+This project tests how the number of decks and the number of players change
+the winning odds, and whether a player can have any influence on those odds
+through card counting, a betting system, or a strategy learned from playing.
 
 \section{Methods}
 \label{sec:methods}
