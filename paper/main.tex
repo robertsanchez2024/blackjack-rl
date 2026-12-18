@@ -68,7 +68,7 @@ learning agent, but no prior work found here looks at decks and players
 together. A blackjack table seats up to seven players, so this project tests
 everything from one player up to a full table with different deck counts.
 The main question is how much the table setup changes the way the
-bot should play and bet, and how much money it ends up making or losing.
+agent should play and bet, and how much money it ends up making or losing.
 
 This project tests how the number of decks and the number of players at a
 blackjack table change the odds, and whether card counting, a betting system,
@@ -89,7 +89,7 @@ counter's playing rules ahead of time.
 \section{Background and Related Work}
 \label{sec:background}
 % 2--3 pages. Revised Writing 4.
-The rest of this review is organized into five parts. It starts with how
+The rest of this section is organized into five parts. It starts with how
 basic strategy was first worked out, then covers why card counting works and
 how the number of players changes things. It ends with learning agents that
 have been trained to play blackjack and the gaps this project fills.
@@ -326,7 +326,7 @@ variable. Whenever the agents were playing, they would get the same cards in
 the same order. The only difference was the type of agent and the way it was
 thinking, not luck.
 
-The infinite deck that was added helped because counting cannot help there,
+The infinite deck that was added is useful because counting cannot help there,
 and Hi-Lo drops to $-0.44\%$, so counting matters.
 
 Before trusting any result, it was necessary to know how accurately the
@@ -357,8 +357,8 @@ All of these tests pass.
 
 There are four agents. Each decides how to play, and they get four options:
 hit, stand, double, or split. To decide how much to bet, they are given the
-choice of a flat bet, Martingale, or the Hi-Lo spread, covered more in the
-betting part. In the experiments, the agent being tested sits in seat 1, and
+choice of a flat bet, Martingale, or the Hi-Lo spread, covered more in
+Section~\ref{sec:betting}. In the experiments, the agent being tested sits in seat 1, and
 any other players at the table use basic strategy and bet flat.
 
 First is the random agent. This can be the problem gambler in a way. Every
@@ -700,7 +700,7 @@ which is not much worse than flat betting on paper, yet the session outcomes
 look completely different, with 41\% ending ahead, 47\% going broke, and a
 median session losing \$5{,}869. The learner using Martingale shows the same
 pattern, returning $-0.15\%$ with 43\% finishing ahead, 45\% going broke, and a
-median loss of \$3{,}025. The driver behind those wipeouts is the 7-loss streak
+median loss of \$3{,}025. The driver behind those wipeouts is the 6-loss streak
 that hits the table cap, which occurred about 9.5 times per 1{,}000 rounds, or
 roughly once every 105 rounds. Across every agent tested, Martingale never
 turns a losing agent into a winner at 6 decks or more.
@@ -819,7 +819,7 @@ trails slightly at $-0.48\%$ versus $-0.44\%$. Rarely visited states during
 training are a likely reason for those small dips, even though the differences
 sit inside the error bars.
 
-Finally, a few real-world caveats keep these results in perspective. Real casinos also push back against card counters in ways this
+Finally, a few real-world caveats keep these results in perspective. Real casinos push back against card counters in ways this
 simulator does not model. Single-deck tables often pay 6 to 5 on blackjack
 instead of 3 to 2, casinos watch for large bet spreads and ban players who use
 them, and dealers frequently reshuffle earlier in the shoe. On top of that, the
