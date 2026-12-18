@@ -21,9 +21,11 @@ Dealer stands on soft 17, blackjack pays 3:2, double on any two cards, double af
 
 - Decks: 1, 2, 6, 8, infinite
 - Players at table: 1, 4, 7 (agent in seat 1; others play basic strategy)
-- Side experiment: first vs. third base at 6 decks / 7 players
+- 4 agents x 3 betting rules = 180 combinations, 400 sessions each (72,000 sessions)
+- Each session starts at $10,000 and plays up to 5,000 rounds, ending early if the bankroll falls below the $25 minimum
+- Session k of a setup uses the same shoe seed for every agent and betting rule
 
-Metrics: expected value per 100 hands (95% CI), win/push/loss rate, and $10,000 bankroll sessions (P(profit), P(ruin)).
+Metrics: return per dollar bet (95% CI), share of sessions that finish ahead or go broke, median profit, win/push/loss rate, Martingale busts per 1,000 rounds.
 
 ## Simulator
 
@@ -59,4 +61,37 @@ pytest
 
 ## Reproducing results
 
-_To be filled in as experiments are added._
+Run every command from the repository root, with the virtual environment active. The scripts use 10 worker processes; change `PROCESSES` at the top of a script to match your machine.
+
+1. **Check the simulator** against the published house edge (Wizard of Odds: 0.42622% for these rules at 6 decks). The paper's run gave 0.426% +/- 0.036%.
+   ```bash
+   python experiments/validate_house_edge.py            # 40,000,000 rounds, 6 decks
+   ```
+2. **Train the 15 Monte Carlo learners** (50,000,000 hands each, about 10-18 minutes per setup on 10 processes). Writes `results/policies/*.npz` (gitignored) and `results/training_log.csv`.
+   ```bash
+   python experiments/train_learners.py
+   ```
+3. **Sanity-check the learners**: agreement with the basic strategy chart on an infinite deck (98.3% in the paper), learned moves for the Illustrious 18 hands, and flat-bet house edge.
+   ```bash
+   python experiments/check_policies.py
+   ```
+4. **Run the main experiment**: 4 agents x 3 betting rules x 15 setups x 400 sessions. Writes one row per session to `results/raw/sessions.csv` (gitignored).
+   ```bash
+   python experiments/run_experiments.py                # optional: [sessions] [rounds]
+   ```
+5. **Summarize** into `results/summary.csv` (committed), one row per decks/players/agent/betting rule.
+   ```bash
+   python experiments/summarize_results.py
+   ```
+6. **Draw the figures** into `figures/` from `results/summary.csv`.
+   ```bash
+   python experiments/make_figures.py
+   ```
+7. **Build the paper** (needs a LaTeX install with `latexmk`).
+   ```bash
+   cd paper && latexmk -pdf main.tex
+   ```
+
+Steps 1-5 use fixed seeds, so rerunning them with the default settings gives the same numbers. (`validate_house_edge.py` gives each process its own seed, so changing `PROCESSES` there changes its result slightly.) Steps 6 and 7 only need `results/summary.csv`, which is in the repository, so the figures and paper can be rebuilt without rerunning the experiments.
+
+`experiments/benchmark.py` times the simulator and is not needed for the results.

@@ -24,7 +24,8 @@ class RandomAgent:
 # Illustrious 18 without insurance, for a dealer who stands on soft 17.
 # (hand, dealer up-card) -> (move, "at or above" / "at or below", true count).
 # Hands are hard totals, except "10,10" (a pair of tens). Ace = 11.
-# TODO(Robert): check every threshold against Schlesinger, Blackjack Attack.
+# Checked against the Wizard of Odds Hi-Lo page (Illustrious 18 table, from
+# Schlesinger, Blackjack Attack, 2004, p. 62): all 17 non-insurance plays match.
 ILLUSTRIOUS_17 = {
     (16, 10): ("STAND", ">=", 0),
     (15, 10): ("STAND", ">=", 4),
