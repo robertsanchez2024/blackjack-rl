@@ -32,43 +32,43 @@
 \label{sec:problem}
 
 \paragraph{The game.}
-All experiments use one version of casino blackjack. A natural (an ace and a
-ten-valued card as the first two cards) pays 3:2, so the player receives 1.5
-times the bet in addition to the original bet; every other winning hand pays
-even money. The dealer stands on soft 17. The player may double down on the
-first two cards of any hand, including a hand that came from a split, but not
-after taking a third card. Pairs may be split into at most four hands, and
-split aces receive one card each. Insurance and surrender are not offered,
-which keeps the number of decisions, and the number of variables in the
-experiments, manageable. Bets range from \$25 to \$1{,}000. All cards are dealt
-from a shoe, the container that holds every deck in play, and the shoe is
-reshuffled once a quarter of it remains.
+The experiments use one version of casino blackjack. Blackjack pays 3:2, so a
+player who is dealt blackjack gets 1.5 times the bet plus the original bet
+back. Any other winning hand pays even money. The dealer stands on a soft 17.
+Doubling is allowed on the first two cards of a hand, including a hand that
+came from a split, but not after that. A player can split up to four hands, and
+split aces get one card each. Insurance and surrender are left out to keep the
+game somewhat simpler, without adding more variables on top of the ones already
+being tested. Bets can be anywhere from \$25 up to a cap of \$1{,}000. The cards
+are dealt from a shoe, the container that holds every deck in play. For a
+six-deck game all six decks go in the shoe, and the shoe is reshuffled once a
+quarter of the cards are left.
 
 \paragraph{Table setups.}
-Two properties of the table vary. The shoe holds 1, 2, 6, or 8 decks, or an
-infinite deck in which every card is equally likely on every draw. The table
-seats 1, 4, or 7 players, the agent included. Together these give 15 table
-setups. The infinite deck acts as a control: because removing a card does not
-change the chance of any later card, the cards already seen carry no
-information, and card counting cannot help.
+The only things that change between tables are the number of decks and the
+number of players. The shoe holds 1, 2, 6, or 8 decks, or an infinite deck
+where every card is equally likely on every draw. The agent either plays alone
+against the dealer or sits at a table with 4 or 7 players in total. That makes
+15 setups. The infinite deck works as a control. Seeing a card does not change
+the chances of the next card, so counting cards should not help at all.
 
-\paragraph{What a player observes.}
-A player sees their own cards, the dealer's up-card, and every card turned
-face up since the last shuffle, which is what makes counting possible. The
-dealer's face-down card and the order of the remaining cards stay hidden.
-Blackjack is therefore a game of imperfect information: unlike chess or Go,
-where both players see the whole board, the player must decide without knowing
-the full state of the game.
+\paragraph{What a player can see.}
+A player knows their own cards, the dealer's up card, and every card that has
+been turned face up since the last shuffle. That is what makes counting
+possible. What stays hidden is the dealer's face-down card and the order of the
+cards left in the shoe. This makes blackjack a game of imperfect information.
+In chess or Go, both players can see the whole board. In blackjack, every
+decision is made without knowing the full state of the game.
 
-\paragraph{Objective.}
-Each agent is judged by two measures. The first is the expected value: the
-average amount won or lost per dollar bet. The second describes the bankroll:
-starting from \$10{,}000 and playing up to 5{,}000 rounds, how often the agent
-finishes ahead and how often it goes broke (falls below the \$25 minimum bet).
-Both are needed because the average alone does not show how an agent wins or
-loses. A Martingale bettor, for example, wins most betting streaks and loses
-rarely but heavily, so its typical session looks very different from that of a
-flat bettor even when the average loss per dollar is similar.
+\paragraph{Measuring success.}
+Each agent is measured in two ways. The first is the average money won or lost
+per dollar bet. The second looks at the bankroll. Each agent starts with
+\$10{,}000 and plays up to 5{,}000 rounds, and the question is how often it ends
+up ahead and how often it goes broke. A session counts as broke once the
+bankroll drops below the \$25 minimum bet. Both measures are needed because of
+betting systems like Martingale. A Martingale bettor wins most of its betting
+streaks, but the streaks it loses are big enough that it still loses money on
+average.
 
 % TODO(Robert): research question (prompt 5), one or two sentences.
 
